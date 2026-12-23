@@ -1,0 +1,1995 @@
+{
+  "id": null,
+  "uid": null,
+  "title": "缓存读取与采集健康",
+  "description": "按单个抓取目标查看缓存读取、有效响应与采集健康。",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 1,
+  "liveNow": false,
+  "tags": [],
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h"
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "source",
+        "label": "数据源",
+        "type": "datasource",
+        "query": "prometheus",
+        "hide": 0,
+        "current": {},
+        "options": [],
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": true,
+        "refresh": 1
+      },
+      {
+        "name": "job",
+        "label": "抓取任务",
+        "type": "query",
+        "query": "label_values(codex_cache_heartbeat_seconds, job)",
+        "hide": 0,
+        "current": {},
+        "options": [],
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": true,
+        "refresh": 1,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${source}"
+        },
+        "definition": "label_values(codex_cache_heartbeat_seconds, job)",
+        "sort": 1,
+        "regex": ""
+      },
+      {
+        "name": "instance",
+        "label": "实例",
+        "type": "query",
+        "query": "label_values(codex_cache_heartbeat_seconds{job=\"${job}\"}, instance)",
+        "hide": 0,
+        "current": {},
+        "options": [],
+        "includeAll": false,
+        "multi": false,
+        "skipUrlSync": true,
+        "refresh": 1,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${source}"
+        },
+        "definition": "label_values(codex_cache_heartbeat_seconds{job=\"${job}\"}, instance)",
+        "sort": 1,
+        "regex": ""
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "采集状态",
+      "description": "只读一个抓取任务中的一个实例。抓取失败、目标不唯一、缺少心跳或数据过期时显示失效。积压、读取错误或指标不完整时显示待核。",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(((max(codex_cache_responses_1h{job=\"${job}\",instance=\"${instance}\"}) > bool 0) + 2) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0)) or ((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) * 0 + 1) or vector(0)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "采集状态",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "未知",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 0,
+                  "text": "失效",
+                  "color": "red"
+                },
+                "1": {
+                  "index": 1,
+                  "text": "采集待核",
+                  "color": "orange"
+                },
+                "2": {
+                  "index": 2,
+                  "text": "空闲",
+                  "color": "blue"
+                },
+                "3": {
+                  "index": 3,
+                  "text": "采集中",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 2,
+      "title": "读取占比 · 近 1 小时",
+      "description": "缓存读取总量除以输入总量。没有输入时留空。",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "((100 * max(codex_cache_read_tokens_1h{job=\"${job}\",instance=\"${instance}\"}) / (max(codex_cache_input_tokens_1h{job=\"${job}\",instance=\"${instance}\"}) > 0)) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "读取占比 · 近 1 小时",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 3,
+      "title": "未读输入 · 近 1 小时",
+      "description": "输入减去缓存读取，包含新增内容。",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_nonread_tokens_1h{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "未读输入 · 近 1 小时",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 4,
+      "title": "有效响应 · 近 1 小时",
+      "description": "健康且一小时没有有效响应时显示零。",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_responses_1h{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "有效响应 · 近 1 小时",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 5,
+      "title": "未恢复异常",
+      "description": "当前尚未恢复的异常数。数据失效时留空。",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_active_incidents{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "未恢复异常",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 6,
+      "title": "待核条目",
+      "description": "尚未关闭的补充观察条目。正常的独立冷输入也可能触发。",
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_pending_review{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "待核条目",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 7,
+      "title": "距上次有效响应",
+      "description": "首次有效响应到来前留空。长时间空闲本身不会触发失效。",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(clamp_min(time() - (max(codex_cache_last_response_seconds{job=\"${job}\",instance=\"${instance}\"}) > 0), 0) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "距上次有效响应",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 8,
+      "title": "距上次心跳",
+      "description": "超过 90 秒或心跳超前超过 5 秒时标为失效。",
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(clamp_min((time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})), 0) and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and max(up{job=\"${job}\",instance=\"${instance}\"}) == 1)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "距上次心跳",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90.001
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 9,
+      "title": "",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**读图**　卡片取所选时段末端。标为滚动一小时的趋势，每点回看之前一小时。\n\n**口径**　用量以 token 为单位。读取已包含在输入中，未读输入不能直接换算成额外费用。"
+      }
+    },
+    {
+      "id": 10,
+      "title": "读取占比 · 滚动 1 小时",
+      "description": "各时间点按窗口内输入量加权。",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "h": 8,
+        "w": 12
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "((100 * max(codex_cache_read_tokens_1h{job=\"${job}\",instance=\"${instance}\"}) / (max(codex_cache_input_tokens_1h{job=\"${job}\",instance=\"${instance}\"}) > 0)) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "读取占比",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          },
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "读取占比"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 11,
+      "title": "输入与读取 · 滚动 1 小时",
+      "description": "两条曲线不能相加。",
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "h": 8,
+        "w": 12
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_input_tokens_1h{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "输入",
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_read_tokens_1h{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "B",
+          "instant": false,
+          "range": true,
+          "legendFormat": "缓存读取",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "输入"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "缓存读取"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 12,
+      "title": "未读输入 · 滚动 1 小时",
+      "description": "与响应数一起观察用量变化。",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "h": 8,
+        "w": 12
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_nonread_tokens_1h{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "未读输入",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "未读输入"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 13,
+      "title": "有效响应 · 滚动 1 小时",
+      "description": "窗口内有有效用量记录的响应数。",
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "h": 8,
+        "w": 12
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_responses_1h{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "有效响应",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "有效响应"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 14,
+      "title": "异常与待核",
+      "description": "曲线缺口无法证明异常已恢复。",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "h": 8,
+        "w": 12
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_active_incidents{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "未恢复异常",
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_pending_review{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "B",
+          "instant": false,
+          "range": true,
+          "legendFormat": "待核条目",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "未恢复异常"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "待核条目"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 15,
+      "title": "事件累计次数",
+      "description": "采集器累计的异常与恢复次数。",
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "h": 8,
+        "w": 12
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_incidents_total{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "异常",
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_recoveries_total{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "B",
+          "instant": false,
+          "range": true,
+          "legendFormat": "恢复",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "异常"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "恢复"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "showLegend": true,
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 16,
+      "title": "目标抓取",
+      "description": "抓取过期或匹配到多个目标时显示未知。",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(up{job=\"${job}\",instance=\"${instance}\"}) and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5)) or vector(-1)",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "目标抓取",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "未知",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "index": 0,
+                  "text": "未知",
+                  "color": "orange"
+                },
+                "0": {
+                  "index": 1,
+                  "text": "失败",
+                  "color": "red"
+                },
+                "1": {
+                  "index": 2,
+                  "text": "成功",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 17,
+      "title": "连续扫描积压",
+      "description": "持续积压时长，正常时为零。",
+      "gridPos": {
+        "x": 6,
+        "y": 35,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) and ((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "连续扫描积压",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 18,
+      "title": "无效记录 · 累计",
+      "description": "记录质量单独计数，健康状态不代表历史记录全部有效。",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_invalid_total{job=\"${job}\",instance=\"${instance}\"}) and ((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "无效记录 · 累计",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 19,
+      "title": "有效响应 · 累计",
+      "description": "当前状态目录累计的有效响应数。",
+      "gridPos": {
+        "x": 18,
+        "y": 35,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_responses_total{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "有效响应 · 累计",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 20,
+      "title": "输入 · 累计",
+      "description": "当前状态目录累计的 token 数。",
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_input_tokens_total{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "输入 · 累计",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 21,
+      "title": "缓存读取 · 累计",
+      "description": "当前状态目录累计的 token 数。",
+      "gridPos": {
+        "x": 6,
+        "y": 39,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_read_tokens_total{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "缓存读取 · 累计",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 22,
+      "title": "未读输入 · 累计",
+      "description": "当前状态目录累计的 token 数。",
+      "gridPos": {
+        "x": 12,
+        "y": 39,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_nonread_tokens_total{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "未读输入 · 累计",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    },
+    {
+      "id": 23,
+      "title": "输出 · 累计",
+      "description": "当前状态目录累计的 token 数。",
+      "gridPos": {
+        "x": 18,
+        "y": 39,
+        "h": 4,
+        "w": 6
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${source}"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${source}"
+          },
+          "editorMode": "code",
+          "expr": "(max(codex_cache_output_tokens_total{job=\"${job}\",instance=\"${instance}\"}) and (((max(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (count(up{job=\"${job}\",instance=\"${instance}\"}) == 1 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) <= 90 and (time() - max(timestamp(up{job=\"${job}\",instance=\"${instance}\"}))) >= -5) and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) <= 90 and (time() - max(codex_cache_heartbeat_seconds{job=\"${job}\",instance=\"${instance}\"})) >= -5) and count({__name__=~\"codex_cache_.*\",job=\"${job}\",instance=\"${instance}\"}) == 18 and count(count by (__name__) ({__name__=~\"codex_cache_(heartbeat_seconds|last_response_seconds|input_tokens_total|read_tokens_total|nonread_tokens_total|output_tokens_total|responses_total|invalid_total|active_incidents|pending_review|lag_seconds|healthy|input_tokens_1h|read_tokens_1h|nonread_tokens_1h|responses_1h|incidents_total|recoveries_total)\",job=\"${job}\",instance=\"${instance}\"})) == 18 and (max(node_textfile_scrape_error{job=\"${job}\",instance=\"${instance}\"}) or vector(0)) == 0) and max(codex_cache_healthy{job=\"${job}\",instance=\"${instance}\"}) == 1 and max(codex_cache_lag_seconds{job=\"${job}\",instance=\"${instance}\"}) == 0))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "legendFormat": "输出 · 累计",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 2,
+          "noValue": "—",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "interval": "30s",
+      "maxDataPoints": 720
+    }
+  ]
+}

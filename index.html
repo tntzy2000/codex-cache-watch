@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Codex 复用观察 · 本机</title><style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#1c2e3a;background:#f3f5f3;font-size:15px;--teal:#02695f;--line:#dde3df;--blue:#375883;--muted:#65737a}
+
+*{box-sizing:border-box}
+
+body{margin:0}
+main{max-width:1250px;margin:auto;padding:32px 4% 44px}
+header,.line,.tools,.filters{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+h1{font-weight:650;font-size:29px;letter-spacing:-1px;margin:6px 0}
+h2{font-size:17px;margin:0}
+h3{font-size:13px;margin:16px 0 10px}
+small,.muted,footer,.hint{font-size:13px;color:var(--muted);line-height:1.6}
+.kicker{color:var(--teal);font-size:11px;font-weight:650;letter-spacing:2px}
+button,select,.action{font:inherit;font-size:13px;cursor:pointer;background:white;border-radius:8px;border:1px solid #cdd8d4;padding:9px 12px;color:#183842;max-width:100%;text-decoration:none}
+button:disabled{opacity:.5;cursor:default}
+button:hover:not(:disabled),.action:hover{border-color:var(--teal);color:var(--teal)}
+button.active{background:var(--teal);color:white;border-color:var(--teal)}
+.badge{border-radius:16px;padding:6px 11px;font-size:12px;font-weight:600;color:var(--teal);background:#d9f1e9}
+.warn{color:#944813;background:#fff1d8}
+
+.tools{justify-content:flex-start;gap:8px}
+.filters{margin:24px 0 12px}
+.card,.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.stat b{display:block;font-size:clamp(20px,2.45vw,31px);font-weight:600;letter-spacing:-1px;line-height:1.4;margin:6px 0}
+.stat:first-child b{color:var(--teal)}
+.stat:last-child b{color:#994e20}
+b,td,.mono{font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(240px,1fr);gap:14px;margin:14px 0}
+.scroll{overflow:auto;max-height:325px;margin-top:10px}
+.events{max-height:310px;overflow:auto}
+.incident{border-top:1px solid var(--line);padding:12px 0}
+.incident button,td button{padding:3px 6px;border-radius:6px;font:12px ui-monospace,monospace;color:var(--teal)}
+table{font-size:13px;width:100%;text-align:right;border-collapse:collapse;white-space:nowrap}
+th{background:#f6f8f7;position:sticky;top:0;text-align:right;color:var(--muted);font-size:12px;font-weight:500}
+td,th{padding:9px;border-bottom:1px solid #eef1ef}
+td:first-child,th:first-child{text-align:left}
+.chart{margin:12px 0 4px;display:block;width:100%;height:250px}
+.key{font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.empty{color:var(--muted);text-align:center;padding:30px 6px;font-size:14px}
+.card+.card{margin-top:14px}
+.grid>.card{margin-top:0}
+footer{margin-top:16px}
+#feedback{color:#98510e;font-weight:600}
+#marks{margin:10px 0}
+#err{color:#9b381c}
+#thread{max-width:260px}
+.tools{min-width:0}
+#hint{padding-block:5px}
+details{margin:12px 0;line-height:1.8}
+summary{cursor:pointer;font-weight:550}
+label{font-size:13px}
+input{accent-color:var(--teal)}
+
+@media(max-width:790px){main{padding:18px 12px}
+.grid{grid-template-columns:1fr}
+.cards{grid-template-columns:1fr 1fr;gap:8px}
+.card,.stat{padding:13px}
+.filters{margin-top:18px}
+h1{font-size:25px}
+.chart{height:195px}
+#thread{max-width:100%}
+.stat b{font-size:21px}
+select,button{padding:9px}
+.muted,small{font-size:12px}
+}
+
+</style></head><body><main>
+<header><div><div class="kicker" id="mode">CACHE WATCH</div><h1>Codex 复用观察</h1><div id="fresh" class="muted">正在读取本机回执…</div></div>
+<div class="tools"><span id="health" class="badge">连接中</span><button id="refresh">立即刷新</button></div></header>
+<div class="filters"><div class="tools"><select id="hours" aria-label="时间范围"><option value="1">最近 1 小时</option><option value="24" selected>最近 24 小时</option><option value="168">最近 7 天</option><option value="336">最近 14 天</option></select>
+<select id="thread" aria-label="选择会话"><option value="">全部会话</option></select><label><input id="family" type="checkbox" disabled>含同会话子任务</label><button id="open" disabled>回到原会话 ↗</button></div><button id="mark" class="active">＋ 记下此刻</button></div>
+<div id="marks" class="tools"><small>书签区间</small><select id="start" aria-label="起点"><option value="">按时间范围</option></select><span>→</span><select id="end" aria-label="终点"><option value="">现在</option></select><button id="clear">清除筛选</button><small id="feedback" aria-live="polite"></small></div>
+<div id="hint" class="muted"></div><div id="err" role="alert"></div>
+<section id="cards" class="cards"></section>
+<section class="grid"><div class="card"><div class="line"><h2>逐笔输入与缓存读取</h2>
+<div class="key"><span><i style="background:#375883"></i>输入</span><span><i style="background:#087969"></i>读取</span><span><i style="background:#e5a558"></i>未读差额</span></div></div>
+<canvas class="chart" id="chart" aria-label="逐笔输入和读取的 token 数量"></canvas>
+<div class="line"><small id="pointHint"></small><div class="tools"><button id="older">更早</button><button id="newer">更新</button></div></div></div>
+<aside class="card"><div class="line"><h2>异常与待核</h2><small>最近 80 项 · 全部会话</small></div><div id="events" class="events"></div><small id="slack"></small></aside></section>
+<section class="card"><div class="line"><h2>回合结算</h2><small>区间内最近 80 轮 · 迟到记录自动修订</small></div><div class="scroll" id="turns"></div></section>
+<section class="card"><div class="line"><h2>回执明细</h2><small>与曲线同页 · 本地时间</small></div><div class="scroll" id="detail"></div></section>
+<details class="card"><summary>怎样读这些数字</summary><p>读取占比按输入总量加权。未读量包括新内容，没有直接对应金额。多线程交错时，先点会话再看曲线。含同会话子任务按共同会话汇总一次，父项和子项不能再相加。书签记录时间，区间左开右闭。</p><p>A 表示连续低命中，B 表示长输入增长而读取停滞。C 只供本机复核。压缩、换轮和冷启动均需预热。连续三笔有效高命中才能恢复。私信默认关闭。明确启用后只发给指定账号，遇到投递结果未知时不重复发送。</p><p>数据保留 14 天。首次仅补读近期分片的尾部。单笔回执不等于完整请求尝试，缺失的写入数据会显示未知。</p></details>
+<footer>仅限本机 · 每 10 秒刷新 · 曲线按响应先后排列，悬停可查时间。</footer>
+</main><script src="/ui.js"></script></body></html>
